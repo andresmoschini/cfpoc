@@ -610,6 +610,7 @@ cfpoc/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml               # Runs npm run check on every push and pull request
+│       ├── commitlint.yml       # Validates Conventional Commits on pushes and pull requests
 │       └── deploy.yml           # Manual publish, from the Actions tab
 ├── .githooks/
 │   ├── commit-msg               # Session trailers, then commitlint

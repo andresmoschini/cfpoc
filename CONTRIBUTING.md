@@ -247,8 +247,12 @@ ignores it, and that was measured rather than assumed.
 
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to `main`
-and every pull request. It calls the same entry point the hook does, so the two cannot disagree.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to
+  `main` and every pull request. It calls the same entry point the hook does, so the two cannot
+  disagree.
+- [`.github/workflows/commitlint.yml`](.github/workflows/commitlint.yml) validates Conventional
+  Commits on pull requests and pushes to `main`. Commit messages live in history rather than in the
+  working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
 
 ## Deploying
 
