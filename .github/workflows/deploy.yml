@@ -62,6 +62,10 @@ jobs:
 
       # The same entry point ci.yml runs. See the note at the top of this file.
       - name: Run the quality gate
+        env:
+          # editorconfig-checker fetches its binary from GitHub Releases at runtime; passing the
+          # workflow token avoids unauthenticated API rate limits on shared runners.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run check
 
       # Printed before anything is written to Cloudflare, so the run's log records what was published
