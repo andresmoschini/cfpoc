@@ -27,9 +27,9 @@ case "$(uname -s 2>/dev/null)" in
 MINGW* | MSYS* | CYGWIN*) CSpell="$CSpell.cmd" ;;
 esac
 
-[ -f "$CSpell" ] || { echo "cspell is not installed; run npm install" >&2; exit 1; }
+[ -f "$CSpell" ] || { echo "cspell is not installed; run npm run setup" >&2; exit 1; }
 
-# The globs are the ones in scripts/gate.mjs. Changing them here without changing them there would
+# The globs are the ones in tools/gate.mjs. Changing them here without changing them there would
 # make this answer a different question than the one the gate asks.
 GLOBS="**/* .*/** .*"
 

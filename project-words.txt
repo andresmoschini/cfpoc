@@ -10,6 +10,7 @@
 AUTOINCREMENT
 Azad
 browsable
+cacheinfo
 cfpoc
 commitlint
 commitlintrc
@@ -22,6 +23,7 @@ MSYS
 nvmrc
 nsubject
 OPENCODE
+safecrlf
 Verificalo
 vitest
 webp

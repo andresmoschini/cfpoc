@@ -58,7 +58,7 @@ jobs:
           cache: npm
 
       - name: Install the tooling
-        run: npm ci
+        run: npm run setup
 
       # The same entry point ci.yml runs. See the note at the top of this file.
       - name: Run the quality gate

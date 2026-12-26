@@ -84,7 +84,7 @@ esac
 
 if [ ! -d node_modules ]; then
     echo "commit-msg: the tooling is not installed, so the message cannot be checked." >&2
-    echo "  Run: npm install" >&2
+    echo "  Run: npm run setup" >&2
     exit 1
 fi
 

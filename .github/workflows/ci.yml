@@ -34,11 +34,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # `npm ci` installs strictly from the lockfile and deletes anything that does not belong, so
-      # the gate runs against the same tree here as it does locally. `npm install` would quietly
-      # rewrite the lockfile instead, which is the opposite of what a pinned setup wants.
+      # `npm run setup` runs `npm ci` and writes the lockfile record inside `node_modules/` that
+      # `npm run check` verifies by content before running any Node tool step.
       - name: Install the tooling
-        run: npm ci
+        run: npm run setup
 
       - name: Run the quality gate
         run: npm run check

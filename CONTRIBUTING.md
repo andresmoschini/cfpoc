@@ -3,9 +3,15 @@
 ## Setup
 
 ```bash
-npm install
+npm run setup
 git config --local core.hooksPath .githooks
 ```
+
+`npm run setup` runs `npm ci`, installing strictly from `package-lock.json`, and records a copy of
+that lockfile inside `node_modules/`. Both `npm run check` and `npm run fix` compare that record by
+content and refuse to start without it: a gate that ran half its steps would print a passing summary
+for half a gate, which is worse than refusing. Re-run `npm run setup` after changing dependencies or
+switching to a lockfile that differs.
 
 The second command is not optional if you want the hooks outside an agent session. `core.hooksPath`
 is a local setting, so it does not travel with a clone; run it once per checkout (agent sessions
@@ -16,22 +22,37 @@ Requires Node 22.18.0, named in [.nvmrc](.nvmrc). `nvm use` reads it.
 
 ## The quality gate
 
-`npm run check` is the whole gate, and it is the only definition of "green".
+`npm run check` (`tools/gate.mjs`) is the whole gate, and it is the only definition of "green".
+Locally, `npm run verify` runs `fix` followed by `check` (short-circuiting only when Node tooling is
+missing or stale, so `check` still surfaces every remaining problem after an unfixable fixer error)
+and returns non-zero if either phase fails. CI and `pre-commit` run pure `npm run check`.
+
+Passing step names to `check` (`node tools/gate.mjs check <step...>` or
+`npm run check -- <step...>`) runs only those steps in their canonical order, lists what was
+skipped, and warns that a partial run does not replace the full gate. `setup`, `fix`, and `verify`
+reject unexpected positional arguments.
 
 | Step           | What it checks                                                                 |
 | -------------- | ------------------------------------------------------------------------------ |
+| `git-state`    | Line endings per `.gitattributes` and tracked hooks (`100755` + `#!/bin/sh`)   |
 | `prettier`     | Formatting of Markdown, JSON, JSONC and TypeScript, prose width included       |
 | `markdownlint` | Markdown structure: heading levels, duplicate headings, bare URLs, code fences |
 | `editorconfig` | Line endings, final newlines and trailing whitespace on every tracked file     |
 | `cspell`       | Spelling, in code and prose alike, in English and in Spanish                   |
 | `types`        | `tsc --noEmit`: the Worker and its tests typecheck                             |
-| `test`         | The vitest suite                                                               |
+| `test`         | The vitest suite (`test/**/*.test.ts`)                                         |
+| `gate-test`    | The gate's own shape, helper, and harness config tests (`tools/**/*.test.mjs`) |
 | `build`        | The Worker bundles and its bindings resolve, without uploading                 |
 
 Every step runs even after one fails, so a single run reports everything wrong rather than making
 you fix problems one at a time. A step passes or fails on its exit code alone. That has one known
 hole: `build` runs `wrangler deploy --dry-run`, which bundles without contacting Cloudflare, so it
 proves the Worker compiles and nothing about whether a real deploy would be accepted.
+
+The orchestrator (`tools/gate.mjs` and `tools/lib/`) uses Node built-ins only. Each npm tool is
+spawned directly from its package `bin` entry via `tools/lib/npm-tool.mjs`, never through
+`node_modules/.bin` shims or a shell, so checkouts under paths with spaces work on Windows. `npm`
+itself is the only exception, for `setup`.
 
 A full run takes about 7 seconds warm and 8 cold, which is what makes it usable as a pre-commit
 hook. Measured per step on Windows: `wrangler` 1955 ms, `cspell` 1575 ms cold and 1130 ms warm,
@@ -65,10 +86,12 @@ is not the same question as what was intended.
 npm run fix
 ```
 
-Runs `prettier`, `markdownlint` and `editorconfig` in their writing modes instead of their checking
-modes, in that order: the content formatters first, and `editorconfig` last because it owns the
-files none of them can parse. `npm run fix` does not guarantee `npm run check` passes afterward.
-`cspell` cannot fix a spelling, and `types`, `test` and `build` have nothing to repair.
+Runs `prettier`, `markdownlint`, `editorconfig`, and `git-state` in their writing modes instead of
+their checking modes, in that order: the content formatters first, `editorconfig` for files none of
+them parse, and `git-state` last because it normalizes line endings per `.gitattributes` and marks
+tracked hooks executable (`100755`) in the Git index. `npm run fix` does not guarantee
+`npm run check` passes afterward. `cspell` cannot fix a spelling, and `types`, `test`, `gate-test`,
+and `build` have nothing to repair. Use `npm run verify` to run `fix` followed by `check`.
 
 In VS Code the same thing happens on save, for the files prettier can parse. See
 [.vscode/settings.json](.vscode/settings.json).
@@ -123,7 +146,7 @@ silently reading the wrong AST rather than an error.
 <!-- cspell:ignore ERESOLVE OPENCODE Wqgrkgi -->
 
 When `typescript-eslint` widens its range to include TypeScript 7, add it as a `lint` step in
-[scripts/gate.mjs](scripts/gate.mjs) and put its rules in a flat `eslint.config.js`. Until then,
+[tools/gate.mjs](tools/gate.mjs) and put its rules in a flat `eslint.config.js`. Until then,
 `tsc --strict` is the only static check the TypeScript gets.
 
 A biome-based linter would work today and would replace prettier rather than sit beside it. That is
@@ -139,7 +162,10 @@ in `.githooks/` and are installed locally with `git config --local core.hooksPat
 `SessionStart` arrangements set it automatically when an agent session opens:
 `.claude/settings.json` (Claude Code), `.agents/hooks.json` (Antigravity), and
 `.opencode/plugins/install-git-hooks.js` (OpenCode, keeping `session-trailer.js` separate so a
-failing plugin only affects its own concern).
+failing plugin only affects its own concern). The gate's `git-state` step verifies from the Git
+index that every tracked hook has mode `100755` and starts with `#!/bin/sh`, and
+`tools/lib/agent-config.test.mjs` verifies that all three installers target `.githooks` with
+`--local`.
 
 `pre-commit` has a known limitation: it checks the working tree, not the staged snapshot. With
 unstaged changes present, or after `git add -p`, it verifies files that are not exactly the ones
