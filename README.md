@@ -44,7 +44,7 @@ npm install
 Then point Git at the hooks, so the quality gate runs before each commit:
 
 ```bash
-git config core.hooksPath .githooks
+git config --local core.hooksPath .githooks
 ```
 
 That setting is local to a clone, so it has to be set once per checkout. See

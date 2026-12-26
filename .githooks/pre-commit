@@ -7,11 +7,10 @@
 # It calls the same entry point CI calls, so what passes here passes there. If this hook and CI ever
 # disagree, one of them is calling something other than `npm run check`, and that is the bug.
 #
-# Installed by `git config --local core.hooksPath .githooks`, which has to be run once per checkout
-# because core.hooksPath is a local setting and does not travel with a clone.
-#
-# So this does not run for someone working outside an agent harness. That is deliberate: CI is the
-# enforcement boundary, and this hook is fast feedback rather than the guarantee.
+# Installed by the SessionStart arrangements in .claude/settings.json, .agents/hooks.json, and
+# .opencode/plugins/install-git-hooks.js, which run `git config --local core.hooksPath .githooks`.
+# Outside an agent session nothing installs them automatically; CI is the enforcement boundary, and
+# this hook is fast feedback rather than the guarantee. See CONTRIBUTING.md, under The hooks.
 #
 # KNOWN LIMITATION: this checks the working tree, not the staged snapshot. With unstaged changes
 # present, or after `git add -p`, it verifies files that are not exactly the ones being committed, so

@@ -3,8 +3,9 @@
 # Records which agent session produced the commit, then checks the message against Conventional
 # Commits.
 #
-# Installed by `git config --local core.hooksPath .githooks`, which has to be run once per checkout
-# because core.hooksPath is a local setting and does not travel with a clone.
+# Installed by the SessionStart arrangements in .claude/settings.json, .agents/hooks.json, and
+# .opencode/plugins/install-git-hooks.js (or manually via
+# `git config --local core.hooksPath .githooks`). See CONTRIBUTING.md, under The hooks.
 
 MSG_FILE="$1"
 

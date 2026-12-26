@@ -4,12 +4,13 @@
 
 ```bash
 npm install
-git config core.hooksPath .githooks
+git config --local core.hooksPath .githooks
 ```
 
-The second command is not optional if you want the hooks. `core.hooksPath` is a local setting, so it
-does not travel with a clone; run it once per checkout. Without it Git looks for hooks in
-`.git/hooks`, which this repository does not use.
+The second command is not optional if you want the hooks outside an agent session. `core.hooksPath`
+is a local setting, so it does not travel with a clone; run it once per checkout (agent sessions
+install it automatically on `SessionStart`). Without it Git looks for hooks in `.git/hooks`, which
+this repository does not use.
 
 Requires Node 22.18.0, named in [.nvmrc](.nvmrc). `nvm use` reads it.
 
@@ -134,7 +135,11 @@ a different decision from the one recorded here, and it is not taken.
 when a merge pauses for conflict resolution or uses `--no-commit`) and then runs the gate.
 `pre-merge-commit` refuses merge commits outside `main` so working branches stay linear by rebasing.
 `commit-msg` stamps the session trailers and then checks the message with commitlint. All three live
-in `.githooks/` and are installed by `git config --local core.hooksPath .githooks`.
+in `.githooks/` and are installed locally with `git config --local core.hooksPath .githooks`. Three
+`SessionStart` arrangements set it automatically when an agent session opens:
+`.claude/settings.json` (Claude Code), `.agents/hooks.json` (Antigravity), and
+`.opencode/plugins/install-git-hooks.js` (OpenCode, keeping `session-trailer.js` separate so a
+failing plugin only affects its own concern).
 
 `pre-commit` has a known limitation: it checks the working tree, not the staged snapshot. With
 unstaged changes present, or after `git add -p`, it verifies files that are not exactly the ones
