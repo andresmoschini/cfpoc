@@ -255,6 +255,10 @@ ignores it, and that was measured rather than assumed.
   working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
 - [`.github/workflows/linear-history.yml`](.github/workflows/linear-history.yml) refuses merge
   commits in pull requests, backing up the local `pre-merge-commit` and `pre-commit` hooks.
+- [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs
+  `npm audit --audit-level=moderate` weekly (Mondays at 06:00 UTC) and on manual dispatch; it stays
+  outside `npm run check` because it needs the network and reflects newly published advisories
+  rather than the commit's tree.
 
 ## Deploying
 
