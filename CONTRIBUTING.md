@@ -140,41 +140,47 @@ being committed, so a commit can pass the hook and still be broken. Stashing to 
 losing work when the hook is interrupted, which is a worse failure than the one it prevents. CI is
 the enforcement boundary; the hook is fast feedback, not the guarantee.
 
-### The session trailer
+### The session trailers
 
-`commit-msg` appends:
+`commit-msg` stamps one trailer per active agent client when the corresponding environment variable
+is present and matches its expected shape:
+
+| Environment variable          | Expected shape | Trailer key                 |
+| ----------------------------- | -------------- | --------------------------- |
+| `CLAUDE_CODE_SESSION_ID`      | UUID           | `Claude-Resume:`            |
+| `CFPOC_SESSION_ID`            | `ses_<id>`     | `OpenCode-Session:`         |
+| `ANTIGRAVITY_CONVERSATION_ID` | UUID           | `Antigravity-Conversation:` |
+
+Three keys because no client's id can resume another's conversation. Claude Code and Antigravity
+export their variables directly into the shells they spawn; OpenCode exports no session id variable
+by itself, so `.opencode/plugins/session-trailer.js` injects `CFPOC_SESSION_ID` into every shell the
+agent spawns. `git commit` runs as a child of that shell and inherits the value of the session that
+is committing.
+
+Example trailer:
 
 ```text
 OpenCode-Session: ses_f07f7ce68ffe8E1Wqgrkgi4Snv
 ```
-
-The id above is one real session's, kept so the shape is visible; yours will differ. To see yours:
-
-```bash
-echo "$OPENCODE_SESSION_ID"
-```
-
-That variable is what the hook reads. This harness exports it into the environment of the shells it
-spawns, so `git commit` running as a child of one of those shells passes it down to the hook, and
-the value inherited is always the session that is committing.
 
 Three things are worth knowing about it:
 
 - It is written as a trailer, not as a free-standing line, because a line that is not a trailer at
   the end of a message invalidates the whole block.
 - `--if-exists doNothing` keeps `git commit --amend` from stamping a second, different value.
-- When the variable is absent, or malformed, nothing is stamped and the commit proceeds. A commit
-  with no trailer is fine. A commit carrying somebody else's is not, and failing the commit over
-  this would be worse than either.
+- When a variable is absent, or malformed, nothing is stamped and the commit proceeds. A commit with
+  no trailer is fine. A commit carrying somebody else's is not, and failing the commit over this
+  would be worse than either.
 
-The guard that decides whether to stamp is tested:
+The guards that decide whether to stamp are tested:
 
 ```bash
 sh scripts/test-session-guard.sh
 ```
 
-It reads the guard out of the hook and runs it against 16 values, so it cannot drift from the
-pattern it is checking. Add a value there when the id format changes.
+It reads the guards out of the hook and runs them against valid and invalid values for all three
+variables, so it cannot drift from the patterns it is checking. Add a value there when an id format
+changes.
 
 ## Commits
 
