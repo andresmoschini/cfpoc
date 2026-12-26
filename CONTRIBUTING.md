@@ -253,6 +253,8 @@ ignores it, and that was measured rather than assumed.
 - [`.github/workflows/commitlint.yml`](.github/workflows/commitlint.yml) validates Conventional
   Commits on pull requests and pushes to `main`. Commit messages live in history rather than in the
   working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
+- [`.github/workflows/linear-history.yml`](.github/workflows/linear-history.yml) refuses merge
+  commits in pull requests, backing up the local `pre-merge-commit` and `pre-commit` hooks.
 
 ## Deploying
 

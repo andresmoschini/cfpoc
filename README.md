@@ -611,7 +611,8 @@ cfpoc/
 │   └── workflows/
 │       ├── ci.yml               # Runs npm run check on every push and pull request
 │       ├── commitlint.yml       # Validates Conventional Commits on pushes and pull requests
-│       └── deploy.yml           # Manual publish, from the Actions tab
+│       ├── deploy.yml           # Manual publish, from the Actions tab
+│       └── linear-history.yml   # Refuses merge commits in pull requests
 ├── .githooks/
 │   ├── commit-msg               # Session trailers, then commitlint
 │   ├── pre-commit               # Refuses merge commits outside main, then runs the quality gate

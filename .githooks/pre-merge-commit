@@ -5,7 +5,8 @@
 # stopping for conflicts; a fast-forward creates no merge commit and is not affected. Merges that
 # pause for conflict resolution or `--no-commit` skip this hook and are refused by `pre-commit`.
 #
-# `main` is exempt: that is where a reviewed branch is merged.
+# `main` is exempt: that is where a reviewed branch is merged. CI backs this up for pull requests in
+# `.github/workflows/linear-history.yml`, because this hook only runs where the hooks are installed.
 
 branch=$(git symbolic-ref --quiet --short HEAD || true)
 
