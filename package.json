@@ -26,17 +26,17 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261001.1",
-    "@commitlint/cli": "21.2.3",
-    "@commitlint/config-conventional": "21.2.3",
-    "@cspell/dict-bash": "4.2.3",
-    "@cspell/dict-es-es": "3.0.8",
-    "cspell": "10.3.6",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@cspell/dict-bash": "4.2.4",
+    "@cspell/dict-es-es": "3.0.10",
+    "cspell": "10.7.0",
     "editorconfig-checker": "7.0.0",
-    "markdownlint-cli2": "0.23.3",
-    "prettier": "3.9.9",
-    "typescript": "7.0.2",
-    "vitest": "5.0.3",
-    "wrangler": "4.145.0"
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
   }
 }
