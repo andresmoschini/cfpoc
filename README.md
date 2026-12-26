@@ -608,6 +608,7 @@ npx wrangler whoami                       # Logged-in account and permissions
 ```text
 cfpoc/
 ├── .github/
+│   ├── pull_request_template.md # Shared 7-section PR template
 │   └── workflows/
 │       ├── audit.yml            # Weekly npm audit (moderate+)
 │       ├── ci.yml               # Runs npm run check on every push and pull request

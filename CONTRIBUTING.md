@@ -245,6 +245,13 @@ read back out of the trailers git leaves behind. Both test the trailer; the rule
 that also fired on prose. Setting `parserOpts.footerPattern` does not help, because the parser
 ignores it, and that was measured rather than assumed.
 
+## Pull requests and reviews
+
+Fill every section of [`.github/pull_request_template.md`](.github/pull_request_template.md); write
+`None.` rather than deleting a section. Any GitHub review or review reply published by an agent
+begins with `_Review by: <tool> (<model>)_` on its first line so human reviewers can tell which tool
+and model authored each pass.
+
 ## CI
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to
