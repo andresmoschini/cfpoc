@@ -130,6 +130,23 @@ owner.
   applies `.gitattributes` to what is already tracked, and it is the fix for a file that was
   committed with CRLF before the rule existed.
 
+## Dependency policy
+
+Ask before adding a dependency. A new dependency is a decision about what this repository runs, and
+the gate exists to hold that line, so it is not a change an agent takes on its own. When one is
+agreed:
+
+- Pin it exactly. No ranges: `package-lock.json` plus exact pins is a tree two people can reproduce,
+  and [renovate.json](renovate.json) proposes updates as their own reviewed changes.
+- Prefer a release published at least 7 days ago, so a bad release has had time to be noticed.
+  `renovate.json` encodes the same cooldown and merges only patches automatically, and minors of
+  dependencies at 1.0.0 or above.
+- Lifecycle scripts are disabled in [.npmrc](.npmrc) (`ignore-scripts=true`), so `npm run setup`
+  never executes package install scripts.
+- Gate tooling belongs in `devDependencies`; `tools/gate.mjs` spawns each tool's declared `bin`
+  entry point directly via `tools/lib/npm-tool.mjs`, so a package that publishes no `bin` entry
+  cannot be a gate step.
+
 ## Pending
 
 ### A linter
