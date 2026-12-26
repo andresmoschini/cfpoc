@@ -10,9 +10,8 @@ description: >-
 
 # Stacked Block Workflow
 
-> **Canonical copy:** `monospace-studio` owns the canonical version of this skill. Copies in other
-> repositories should record the source commit SHA from `monospace-studio` right here so drift stays
-> visible, adapting only the repository's native gate/verify commands.
+> **Source copy:** Synced from `monospace-studio` commit `1daa4a8` (`main`); uses `npm run verify`
+> and `npm run check` unchanged.
 
 Run multi-feature increments as clean, bisectable PR stacks with an external planning dossier
 (`<drafts-root>/YYYY-MM-DD-<project>-<wave-slug>/`). This skill supports **any** kind of feature
