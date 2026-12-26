@@ -8,10 +8,10 @@ git config --local core.hooksPath .githooks
 ```
 
 `npm run setup` runs `npm ci`, installing strictly from `package-lock.json`, and records a copy of
-that lockfile inside `node_modules/`. Both `npm run check` and `npm run fix` compare that record by
-content and refuse to start without it: a gate that ran half its steps would print a passing summary
-for half a gate, which is worse than refusing. Re-run `npm run setup` after changing dependencies or
-switching to a lockfile that differs.
+that lockfile inside `node_modules/`. `npm run check`, `npm run fix`, and `npm run verify` compare
+that record by content and refuse to start without it: a gate that ran half its steps would print a
+passing summary for half a gate, which is worse than refusing. Re-run `npm run setup` after changing
+dependencies or switching to a lockfile that differs.
 
 The second command is not optional if you want the hooks outside an agent session. `core.hooksPath`
 is a local setting, so it does not travel with a clone; run it once per checkout (agent sessions
