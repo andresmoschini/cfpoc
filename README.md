@@ -38,13 +38,13 @@ Clone the repository and install dependencies:
 ```bash
 git clone <YOUR_REPOSITORY_URL>
 cd cfpoc
-npm install
+npm run setup
 ```
 
 Then point Git at the hooks, so the quality gate runs before each commit:
 
 ```bash
-git config core.hooksPath .githooks
+git config --local core.hooksPath .githooks
 ```
 
 That setting is local to a clone, so it has to be set once per checkout. See
@@ -577,8 +577,10 @@ Note that this endpoint is public and has no authentication. Do not send sensiti
 ## Useful commands
 
 ```bash
+npm run setup                     # Install locked tooling and record the lockfile stamp
 npm run check                     # The whole quality gate; CI runs exactly this
 npm run fix                       # The part of the gate that can fix what it finds
+npm run verify                    # Run fix, then check (local/agent shortcut)
 npm run dev                       # Local Worker
 npm test                          # Tests
 npm run db:migrate:local    # Apply migrations to local D1
@@ -606,18 +608,26 @@ npx wrangler whoami                       # Logged-in account and permissions
 ```text
 cfpoc/
 ├── .github/
+│   ├── pull_request_template.md # Shared 7-section PR template
 │   └── workflows/
+│       ├── audit.yml            # Weekly npm audit (moderate+)
 │       ├── ci.yml               # Runs npm run check on every push and pull request
-│       └── deploy.yml           # Manual publish, from the Actions tab
+│       ├── commitlint.yml       # Validates Conventional Commits on pushes and pull requests
+│       ├── deploy.yml           # Manual publish, from the Actions tab
+│       └── linear-history.yml   # Refuses merge commits in pull requests
 ├── .githooks/
-│   ├── commit-msg               # Session trailer, then commitlint
-│   └── pre-commit               # The quality gate
+│   ├── commit-msg               # Session trailers, then commitlint
+│   ├── pre-commit               # Refuses merge commits outside main, then runs the quality gate
+│   └── pre-merge-commit         # Refuses merge commits outside main
 ├── migrations/
 │   └── 0001_initial.sql
 ├── scripts/
-│   ├── gate.mjs                 # The single definition of "green"
 │   ├── probe-cspell-coverage.sh # Asks the spell check which files it actually reads
-│   └── test-session-guard.sh    # Tests the guard that stamps the session trailer
+│   └── test-session-guard.sh    # Tests the guard that stamps the session trailers
+├── tools/
+│   ├── gate.mjs                 # The single definition of "green"
+│   ├── gate.test.mjs            # Shape and CLI tests for the gate
+│   └── lib/                     # Pure Node helpers and tests (eol, hooks, npm-tool, tooling)
 ├── src/
 │   └── index.ts
 ├── test/
@@ -629,6 +639,7 @@ cfpoc/
 ├── .gitattributes
 ├── .gitignore
 ├── .nvmrc
+├── AGENTS.md
 ├── CONTRIBUTING.md
 ├── cspell.json
 ├── package.json

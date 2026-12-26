@@ -9,8 +9,10 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "check": "node scripts/gate.mjs check",
-    "fix": "node scripts/gate.mjs fix",
+    "setup": "node tools/gate.mjs setup",
+    "check": "node tools/gate.mjs check",
+    "fix": "node tools/gate.mjs fix",
+    "verify": "node tools/gate.mjs verify",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create cfpoc-events",

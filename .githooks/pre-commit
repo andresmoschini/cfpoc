@@ -1,20 +1,31 @@
 #!/bin/sh
 #
-# Runs the whole quality gate before a commit is created.
+# Refuses in-progress merge commits on working branches (Git skips `pre-merge-commit` when a merge
+# stops for conflict resolution or uses `--no-commit`), then runs the whole quality gate before a
+# commit is created.
 #
 # It calls the same entry point CI calls, so what passes here passes there. If this hook and CI ever
 # disagree, one of them is calling something other than `npm run check`, and that is the bug.
 #
-# Installed by `git config core.hooksPath .githooks`, which has to be run once per checkout because
-# core.hooksPath is a local setting and does not travel with a clone.
-#
-# So this does not run for someone working outside an agent harness. That is deliberate: CI is the
-# enforcement boundary, and this hook is fast feedback rather than the guarantee.
+# Installed by the SessionStart arrangements in .claude/settings.json, .agents/hooks.json, and
+# .opencode/plugins/install-git-hooks.js, which run `git config --local core.hooksPath .githooks`.
+# Outside an agent session nothing installs them automatically; CI is the enforcement boundary, and
+# this hook is fast feedback rather than the guarantee. See CONTRIBUTING.md, under The hooks.
 #
 # KNOWN LIMITATION: this checks the working tree, not the staged snapshot. With unstaged changes
 # present, or after `git add -p`, it verifies files that are not exactly the ones being committed, so
 # a commit can pass here and still be broken. Stashing to fix that risks losing work when the hook is
 # interrupted, which is a worse failure than the one it prevents. See CONTRIBUTING.md.
+
+merge_head=$(git rev-parse --git-path MERGE_HEAD)
+if [ -f "$merge_head" ]; then
+    branch=$(git symbolic-ref --quiet --short HEAD || true)
+    if [ "$branch" != "main" ]; then
+        echo "pre-commit: refusing a merge commit on '${branch:-a detached HEAD}'." >&2
+        echo "  Run 'git merge --abort' first, then rebase: 'git rebase <base>' (usually 'main') or 'git pull --rebase'. See CONTRIBUTING.md, under The hooks." >&2
+        exit 1
+    fi
+fi
 
 if ! command -v npm >/dev/null 2>&1; then
     echo "pre-commit: npm was not found on PATH." >&2

@@ -3,34 +3,56 @@
 ## Setup
 
 ```bash
-npm install
-git config core.hooksPath .githooks
+npm run setup
+git config --local core.hooksPath .githooks
 ```
 
-The second command is not optional if you want the hooks. `core.hooksPath` is a local setting, so it
-does not travel with a clone; run it once per checkout. Without it Git looks for hooks in
-`.git/hooks`, which this repository does not use.
+`npm run setup` runs `npm ci`, installing strictly from `package-lock.json`, and records a copy of
+that lockfile inside `node_modules/`. `npm run check`, `npm run fix`, and `npm run verify` compare
+that record by content and refuse to start without it: a gate that ran half its steps would print a
+passing summary for half a gate, which is worse than refusing. Re-run `npm run setup` after changing
+dependencies or switching to a lockfile that differs.
+
+The second command is not optional if you want the hooks outside an agent session. `core.hooksPath`
+is a local setting, so it does not travel with a clone; run it once per checkout (agent sessions
+install it automatically on `SessionStart`). Without it Git looks for hooks in `.git/hooks`, which
+this repository does not use.
 
 Requires Node 22.18.0, named in [.nvmrc](.nvmrc). `nvm use` reads it.
 
 ## The quality gate
 
-`npm run check` is the whole gate, and it is the only definition of "green".
+`npm run check` (`tools/gate.mjs`) is the whole gate, and it is the only definition of "green".
+Locally, `npm run verify` runs `fix` followed by `check` (short-circuiting only when Node tooling is
+missing or stale, so `check` still surfaces every remaining problem after an unfixable fixer error)
+and returns non-zero if either phase fails. CI and `pre-commit` run pure `npm run check`.
+
+Passing step names to `check` (`node tools/gate.mjs check <step...>` or
+`npm run check -- <step...>`) runs only those steps in their canonical order, lists what was
+skipped, and warns that a partial run does not replace the full gate. `setup`, `fix`, and `verify`
+reject unexpected positional arguments.
 
 | Step           | What it checks                                                                 |
 | -------------- | ------------------------------------------------------------------------------ |
+| `git-state`    | Line endings per `.gitattributes` and tracked hooks (`100755` + `#!/bin/sh`)   |
 | `prettier`     | Formatting of Markdown, JSON, JSONC and TypeScript, prose width included       |
 | `markdownlint` | Markdown structure: heading levels, duplicate headings, bare URLs, code fences |
 | `editorconfig` | Line endings, final newlines and trailing whitespace on every tracked file     |
 | `cspell`       | Spelling, in code and prose alike, in English and in Spanish                   |
 | `types`        | `tsc --noEmit`: the Worker and its tests typecheck                             |
-| `test`         | The vitest suite                                                               |
+| `test`         | The vitest suite (`test/**/*.test.ts`)                                         |
+| `gate-test`    | The gate's own shape, helper, and harness config tests (`tools/**/*.test.mjs`) |
 | `build`        | The Worker bundles and its bindings resolve, without uploading                 |
 
 Every step runs even after one fails, so a single run reports everything wrong rather than making
 you fix problems one at a time. A step passes or fails on its exit code alone. That has one known
 hole: `build` runs `wrangler deploy --dry-run`, which bundles without contacting Cloudflare, so it
 proves the Worker compiles and nothing about whether a real deploy would be accepted.
+
+The orchestrator (`tools/gate.mjs` and `tools/lib/`) uses Node built-ins only. Each npm tool is
+spawned directly from its package `bin` entry via `tools/lib/npm-tool.mjs`, never through
+`node_modules/.bin` shims or a shell, so checkouts under paths with spaces work on Windows. `npm`
+itself is the only exception, for `setup`.
 
 A full run takes about 7 seconds warm and 8 cold, which is what makes it usable as a pre-commit
 hook. Measured per step on Windows: `wrangler` 1955 ms, `cspell` 1575 ms cold and 1130 ms warm,
@@ -64,10 +86,12 @@ is not the same question as what was intended.
 npm run fix
 ```
 
-Runs `prettier`, `markdownlint` and `editorconfig` in their writing modes instead of their checking
-modes, in that order: the content formatters first, and `editorconfig` last because it owns the
-files none of them can parse. `npm run fix` does not guarantee `npm run check` passes afterward.
-`cspell` cannot fix a spelling, and `types`, `test` and `build` have nothing to repair.
+Runs `prettier`, `markdownlint`, `editorconfig`, and `git-state` in their writing modes instead of
+their checking modes, in that order: the content formatters first, `editorconfig` for files none of
+them parse, and `git-state` last because it normalizes line endings per `.gitattributes` and marks
+tracked hooks executable (`100755`) in the Git index. `npm run fix` does not guarantee
+`npm run check` passes afterward. `cspell` cannot fix a spelling, and `types`, `test`, `gate-test`,
+and `build` have nothing to repair. Use `npm run verify` to run `fix` followed by `check`.
 
 In VS Code the same thing happens on save, for the files prettier can parse. See
 [.vscode/settings.json](.vscode/settings.json).
@@ -106,6 +130,23 @@ owner.
   applies `.gitattributes` to what is already tracked, and it is the fix for a file that was
   committed with CRLF before the rule existed.
 
+## Dependency policy
+
+Ask before adding a dependency. A new dependency is a decision about what this repository runs, and
+the gate exists to hold that line, so it is not a change an agent takes on its own. When one is
+agreed:
+
+- Pin it exactly. No ranges: `package-lock.json` plus exact pins is a tree two people can reproduce,
+  and [renovate.json](renovate.json) proposes updates as their own reviewed changes.
+- Prefer a release published at least 7 days ago, so a bad release has had time to be noticed.
+  `renovate.json` encodes the same cooldown and merges only patches automatically, and minors of
+  dependencies at 1.0.0 or above.
+- Lifecycle scripts are disabled in [.npmrc](.npmrc) (`ignore-scripts=true`), so `npm run setup`
+  never executes package install scripts.
+- Gate tooling belongs in `devDependencies`; `tools/gate.mjs` spawns each tool's declared `bin`
+  entry point directly via `tools/lib/npm-tool.mjs`, so a package that publishes no `bin` entry
+  cannot be a gate step.
+
 ## Pending
 
 ### A linter
@@ -122,7 +163,7 @@ silently reading the wrong AST rather than an error.
 <!-- cspell:ignore ERESOLVE OPENCODE Wqgrkgi -->
 
 When `typescript-eslint` widens its range to include TypeScript 7, add it as a `lint` step in
-[scripts/gate.mjs](scripts/gate.mjs) and put its rules in a flat `eslint.config.js`. Until then,
+[tools/gate.mjs](tools/gate.mjs) and put its rules in a flat `eslint.config.js`. Until then,
 `tsc --strict` is the only static check the TypeScript gets.
 
 A biome-based linter would work today and would replace prettier rather than sit beside it. That is
@@ -130,9 +171,18 @@ a different decision from the one recorded here, and it is not taken.
 
 ## The hooks
 
-`pre-commit` runs the gate. `commit-msg` stamps the session trailer and then checks the message with
-commitlint. Both live in `.githooks/` and both are installed by
-`git config core.hooksPath .githooks`.
+`pre-commit` refuses in-progress merge commits on working branches (Git skips `pre-merge-commit`
+when a merge pauses for conflict resolution or uses `--no-commit`) and then runs the gate.
+`pre-merge-commit` refuses merge commits outside `main` so working branches stay linear by rebasing.
+`commit-msg` stamps the session trailers and then checks the message with commitlint. All three live
+in `.githooks/` and are installed locally with `git config --local core.hooksPath .githooks`. Three
+`SessionStart` arrangements set it automatically when an agent session opens:
+`.claude/settings.json` (Claude Code), `.agents/hooks.json` (Antigravity), and
+`.opencode/plugins/install-git-hooks.js` (OpenCode, keeping `session-trailer.js` separate so a
+failing plugin only affects its own concern). The gate's `git-state` step verifies from the Git
+index that every tracked hook has mode `100755` and starts with `#!/bin/sh`, and
+`tools/lib/agent-config.test.mjs` verifies that all three installers target `.githooks` with
+`--local`.
 
 `pre-commit` has a known limitation: it checks the working tree, not the staged snapshot. With
 unstaged changes present, or after `git add -p`, it verifies files that are not exactly the ones
@@ -140,41 +190,47 @@ being committed, so a commit can pass the hook and still be broken. Stashing to 
 losing work when the hook is interrupted, which is a worse failure than the one it prevents. CI is
 the enforcement boundary; the hook is fast feedback, not the guarantee.
 
-### The session trailer
+### The session trailers
 
-`commit-msg` appends:
+`commit-msg` stamps one trailer per active agent client when the corresponding environment variable
+is present and matches its expected shape:
+
+| Environment variable          | Expected shape | Trailer key                 |
+| ----------------------------- | -------------- | --------------------------- |
+| `CLAUDE_CODE_SESSION_ID`      | UUID           | `Claude-Resume:`            |
+| `CFPOC_SESSION_ID`            | `ses_<id>`     | `OpenCode-Session:`         |
+| `ANTIGRAVITY_CONVERSATION_ID` | UUID           | `Antigravity-Conversation:` |
+
+Three keys because no client's id can resume another's conversation. Claude Code and Antigravity
+export their variables directly into the shells they spawn; OpenCode exports no session id variable
+by itself, so `.opencode/plugins/session-trailer.js` injects `CFPOC_SESSION_ID` into every shell the
+agent spawns. `git commit` runs as a child of that shell and inherits the value of the session that
+is committing.
+
+Example trailer:
 
 ```text
 OpenCode-Session: ses_f07f7ce68ffe8E1Wqgrkgi4Snv
 ```
-
-The id above is one real session's, kept so the shape is visible; yours will differ. To see yours:
-
-```bash
-echo "$OPENCODE_SESSION_ID"
-```
-
-That variable is what the hook reads. This harness exports it into the environment of the shells it
-spawns, so `git commit` running as a child of one of those shells passes it down to the hook, and
-the value inherited is always the session that is committing.
 
 Three things are worth knowing about it:
 
 - It is written as a trailer, not as a free-standing line, because a line that is not a trailer at
   the end of a message invalidates the whole block.
 - `--if-exists doNothing` keeps `git commit --amend` from stamping a second, different value.
-- When the variable is absent, or malformed, nothing is stamped and the commit proceeds. A commit
-  with no trailer is fine. A commit carrying somebody else's is not, and failing the commit over
-  this would be worse than either.
+- When a variable is absent, or malformed, nothing is stamped and the commit proceeds. A commit with
+  no trailer is fine. A commit carrying somebody else's is not, and failing the commit over this
+  would be worse than either.
 
-The guard that decides whether to stamp is tested:
+The guards that decide whether to stamp are tested:
 
 ```bash
 sh scripts/test-session-guard.sh
 ```
 
-It reads the guard out of the hook and runs it against 16 values, so it cannot drift from the
-pattern it is checking. Add a value there when the id format changes.
+It reads the guards out of the hook and runs them against valid and invalid values for all three
+variables, so it cannot drift from the patterns it is checking. Add a value there when an id format
+changes.
 
 ## Commits
 
@@ -206,10 +262,27 @@ read back out of the trailers git leaves behind. Both test the trailer; the rule
 that also fired on prose. Setting `parserOpts.footerPattern` does not help, because the parser
 ignores it, and that was measured rather than assumed.
 
+## Pull requests and reviews
+
+Fill every section of [`.github/pull_request_template.md`](.github/pull_request_template.md); write
+`None.` rather than deleting a section. Any GitHub review or review reply published by an agent
+begins with `_Review by: <tool> (<model>)_` on its first line so human reviewers can tell which tool
+and model authored each pass.
+
 ## CI
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to `main`
-and every pull request. It calls the same entry point the hook does, so the two cannot disagree.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to
+  `main` and every pull request. It calls the same entry point the hook does, so the two cannot
+  disagree.
+- [`.github/workflows/commitlint.yml`](.github/workflows/commitlint.yml) validates Conventional
+  Commits on pull requests and pushes to `main`. Commit messages live in history rather than in the
+  working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
+- [`.github/workflows/linear-history.yml`](.github/workflows/linear-history.yml) refuses merge
+  commits in pull requests, backing up the local `pre-merge-commit` and `pre-commit` hooks.
+- [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs
+  `npm audit --audit-level=moderate` weekly (Mondays at 06:00 UTC) and on manual dispatch; it stays
+  outside `npm run check` because it needs the network and reflects newly published advisories
+  rather than the commit's tree.
 
 ## Deploying
 

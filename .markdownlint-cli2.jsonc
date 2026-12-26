@@ -1,8 +1,8 @@
 // Markdown has two owners here, and they do not overlap.
 //
 // Prettier owns anything it can rewrite: line width, blank lines around headings and lists, list
-// markers, emphasis style, code fence style, trailing newlines. Running the equivalent markdownlint
-// rules as well would mean two configurations for one invariant.
+// markers, emphasis style, code fence style, table alignment, trailing newlines. Running the
+// equivalent markdownlint rules as well would mean two configurations for one invariant.
 //
 // markdownlint owns what prettier cannot express: structure and semantics. Heading levels that skip,
 // duplicate headings, bare URLs, code fences with no language. Those are left at their defaults on
@@ -17,7 +17,14 @@
 
     // Scoped to siblings so a repeated heading under two different parents is still allowed, which
     // keeps a link fragment unambiguous without rejecting a file that reuses a section name.
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+
+    // Ignore YAML front matter `title` fields so documents with front matter can still start with
+    // an H1 heading.
+    "MD025": { "front_matter_title": "" },
+
+    // Off because prettier owns table column alignment.
+    "MD060": false
   },
   "globs": ["**/*.md"],
   "gitignore": true

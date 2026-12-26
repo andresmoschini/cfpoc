@@ -9,7 +9,9 @@
 # the dictionary rejects gets fixed, not listed.
 AUTOINCREMENT
 Azad
+bisectable
 browsable
+cacheinfo
 cfpoc
 commitlint
 commitlintrc
@@ -21,7 +23,10 @@ Huemanshu
 MSYS
 nvmrc
 nsubject
+oneline
 OPENCODE
+pasteable
+safecrlf
 Verificalo
 vitest
 webp
