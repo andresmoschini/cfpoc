@@ -610,8 +610,9 @@ cfpoc/
 │       ├── ci.yml               # Runs npm run check on every push and pull request
 │       └── deploy.yml           # Manual publish, from the Actions tab
 ├── .githooks/
-│   ├── commit-msg               # Session trailer, then commitlint
-│   └── pre-commit               # The quality gate
+│   ├── commit-msg               # Session trailers, then commitlint
+│   ├── pre-commit               # Refuses merge commits outside main, then runs the quality gate
+│   └── pre-merge-commit         # Refuses merge commits outside main
 ├── migrations/
 │   └── 0001_initial.sql
 ├── scripts/

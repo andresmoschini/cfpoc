@@ -130,9 +130,11 @@ a different decision from the one recorded here, and it is not taken.
 
 ## The hooks
 
-`pre-commit` runs the gate. `commit-msg` stamps the session trailer and then checks the message with
-commitlint. Both live in `.githooks/` and both are installed by
-`git config core.hooksPath .githooks`.
+`pre-commit` refuses in-progress merge commits on working branches (Git skips `pre-merge-commit`
+when a merge pauses for conflict resolution or uses `--no-commit`) and then runs the gate.
+`pre-merge-commit` refuses merge commits outside `main` so working branches stay linear by rebasing.
+`commit-msg` stamps the session trailers and then checks the message with commitlint. All three live
+in `.githooks/` and are installed by `git config --local core.hooksPath .githooks`.
 
 `pre-commit` has a known limitation: it checks the working tree, not the staged snapshot. With
 unstaged changes present, or after `git add -p`, it verifies files that are not exactly the ones
