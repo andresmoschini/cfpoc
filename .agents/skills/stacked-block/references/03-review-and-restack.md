@@ -38,6 +38,9 @@ GitHub via `gh` **must** begin with the header:
 _Review by: <tool> (<model>)_
 ```
 
+In PowerShell, write JSON payloads containing Markdown or backticks to a UTF-8 file and send them
+with `gh api ... --input <file.json>` to avoid escape corruption.
+
 ### Subagent A — Implementer
 
 - **Model tier:** use the **fast/light** tier for docs/copy/mechanical tweaks and the **strong**
