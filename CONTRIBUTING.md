@@ -242,9 +242,9 @@ feat: accept an ISO timestamp with an offset
 ```
 
 One rule is off, and it is worth knowing which. `footer-leading-blank` is disabled in
-[.commitlintrc.json](.commitlintrc.json), because the parser reads any `token: value` line as the
-start of the footer block. A body that contains a colon anywhere therefore makes the rule inspect
-the prose line above that colon and report a blank line that is not missing:
+[commitlint.config.mjs](commitlint.config.mjs), because the parser reads any `token: value` line as
+the start of the footer block. A body that contains a colon anywhere therefore makes the rule
+inspect the prose line above that colon and report a blank line that is not missing:
 
 ```text
 The split is
@@ -262,12 +262,21 @@ read back out of the trailers git leaves behind. Both test the trailer; the rule
 that also fired on prose. Setting `parserOpts.footerPattern` does not help, because the parser
 ignores it, and that was measured rather than assumed.
 
+`commitlint.config.mjs` also rejects ASCII control characters other than line feed and carriage
+return, the bytes a PowerShell double-quoted backtick escape leaves behind. In PowerShell, pass
+messages with backticks through a UTF-8 file (`git commit -F <file>`) or a single-quoted here-string
+(`@' ... '@`), never a double-quoted string.
+
 ## Pull requests and reviews
 
 Fill every section of [`.github/pull_request_template.md`](.github/pull_request_template.md); write
 `None.` rather than deleting a section. Any GitHub review or review reply published by an agent
 begins with `_Review by: <tool> (<model>)_` on its first line so human reviewers can tell which tool
 and model authored each pass.
+
+In PowerShell, pass a pull request body or review payload that contains backticks through a UTF-8
+file (`gh ... --body-file <file>`, `gh api --input <file.json>`) or a single-quoted here-string
+(`@' ... '@`), because a double-quoted string turns each backtick into an escape.
 
 ## CI
 
