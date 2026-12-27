@@ -284,8 +284,8 @@ file (`gh ... --body-file <file>`, `gh api --input <file.json>`) or a single-quo
   `main` and every pull request. It calls the same entry point the hook does, so the two cannot
   disagree.
 - [`.github/workflows/commitlint.yml`](.github/workflows/commitlint.yml) validates Conventional
-  Commits on pull requests and pushes to `main`. Commit messages live in history rather than in the
-  working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
+  Commits on pull requests. Commit messages live in history rather than in the working tree, so they
+  are checked in CI and the `commit-msg` hook rather than in `npm run check`.
 - [`.github/workflows/linear-history.yml`](.github/workflows/linear-history.yml) refuses merge
   commits in pull requests, backing up the local `pre-merge-commit` and `pre-commit` hooks.
 - [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs
