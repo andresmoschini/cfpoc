@@ -14,9 +14,9 @@ browsable
 cacheinfo
 cfpoc
 commitlint
-commitlintrc
 dotenv
 esbenp
+frontmatter
 greppable
 humao
 Huemanshu

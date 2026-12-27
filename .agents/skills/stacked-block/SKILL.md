@@ -10,7 +10,7 @@ description: >-
 
 # Stacked Block Workflow
 
-> **Source copy:** Synced from `monospace-studio` commit `1daa4a8` (`main`); uses `npm run verify`
+> **Source copy:** Synced from `monospace-studio` commit `c3a92a0` (`main`); uses `npm run verify`
 > and `npm run check` unchanged.
 
 Run multi-feature increments as clean, bisectable PR stacks with an external planning dossier

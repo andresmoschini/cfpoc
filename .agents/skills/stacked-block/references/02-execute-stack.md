@@ -77,7 +77,16 @@ commands when not using npm):
        behavior.
      - `docs:` final commit flips `status: draft` → `status: implemented` when serving a spec. Do
        not amend historical specs as living documentation; update consolidated architecture docs in
-       the appropriate branch instead.
+       the appropriate branch instead. In repositories where the `specs` gate requires real PR
+       numbers in frontmatter (`decided`/`implemented`) or inspects tracked files only
+       (`git ls-files`), stage new specs (`git add`) before running `verify`, keep `status: draft`
+       when opening the PR (`gh pr create --base <prev>`), and flip to `status: implemented` in a
+       final `docs(spec):` commit once `#<PR>` is assigned (before cutting the next branch).
+   - **Windows/PowerShell commit hygiene:** never pass multiline commit messages or messages
+     containing backticks inside double-quoted `-m "..."` in PowerShell (PowerShell expands
+     `` `t ``/`` `f ``/`` `v ``/`` `n ``/`` `e `` into literal control characters). Always pass the
+     message through a UTF-8 file (`git commit -F <file>`) or a single-quoted here-string
+     (`@' ... '@ | git commit -F -`).
    - **Iterate fast, gate at every boundary:** use focused checks (such as
      `node tools/gate.mjs check <step...>`, typecheck, or targeted test files) while iterating; run
      `npm run verify` (runs `fix`, then `check`) at **every commit** and PR boundary. Keep

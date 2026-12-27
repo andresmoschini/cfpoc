@@ -242,9 +242,9 @@ feat: accept an ISO timestamp with an offset
 ```
 
 One rule is off, and it is worth knowing which. `footer-leading-blank` is disabled in
-[.commitlintrc.json](.commitlintrc.json), because the parser reads any `token: value` line as the
-start of the footer block. A body that contains a colon anywhere therefore makes the rule inspect
-the prose line above that colon and report a blank line that is not missing:
+[commitlint.config.mjs](commitlint.config.mjs), because the parser reads any `token: value` line as
+the start of the footer block. A body that contains a colon anywhere therefore makes the rule
+inspect the prose line above that colon and report a blank line that is not missing:
 
 ```text
 The split is
@@ -262,6 +262,11 @@ read back out of the trailers git leaves behind. Both test the trailer; the rule
 that also fired on prose. Setting `parserOpts.footerPattern` does not help, because the parser
 ignores it, and that was measured rather than assumed.
 
+`commitlint.config.mjs` also rejects ASCII control characters other than line feed and carriage
+return, the bytes a PowerShell double-quoted backtick escape leaves behind. In PowerShell, pass
+messages with backticks through a UTF-8 file (`git commit -F <file>`) or a single-quoted here-string
+(`@' ... '@`), never a double-quoted string.
+
 ## Pull requests and reviews
 
 Fill every section of [`.github/pull_request_template.md`](.github/pull_request_template.md); write
@@ -269,14 +274,18 @@ Fill every section of [`.github/pull_request_template.md`](.github/pull_request_
 begins with `_Review by: <tool> (<model>)_` on its first line so human reviewers can tell which tool
 and model authored each pass.
 
+In PowerShell, pass a pull request body or review payload that contains backticks through a UTF-8
+file (`gh ... --body-file <file>`, `gh api --input <file.json>`) or a single-quoted here-string
+(`@' ... '@`), because a double-quoted string turns each backtick into an escape.
+
 ## CI
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `npm run check` on every push to
   `main` and every pull request. It calls the same entry point the hook does, so the two cannot
   disagree.
 - [`.github/workflows/commitlint.yml`](.github/workflows/commitlint.yml) validates Conventional
-  Commits on pull requests and pushes to `main`. Commit messages live in history rather than in the
-  working tree, so they are checked in CI and the `commit-msg` hook rather than in `npm run check`.
+  Commits on pull requests. Commit messages live in history rather than in the working tree, so they
+  are checked in CI and the `commit-msg` hook rather than in `npm run check`.
 - [`.github/workflows/linear-history.yml`](.github/workflows/linear-history.yml) refuses merge
   commits in pull requests, backing up the local `pre-merge-commit` and `pre-commit` hooks.
 - [`.github/workflows/audit.yml`](.github/workflows/audit.yml) runs
